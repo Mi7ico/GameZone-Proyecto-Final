@@ -1,7 +1,8 @@
 {
   "expo": {
-    "name": "TallerPractico1",
-    "slug": "TallerPractico1",
+    "name": "GameZone",
+    "slug": "gamezone-luis-burneo",
+    "scheme": "gamezone",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -10,6 +11,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.luisburneo.gamezone",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -20,6 +22,14 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-status-bar"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "60b63500-2910-4865-9236-bcec4b9ec775"
+      }
     }
   }
 }

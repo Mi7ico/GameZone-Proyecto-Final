@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "615169453760",
+    "project_id": "gamezone-taller2",
+    "storage_bucket": "gamezone-taller2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:615169453760:android:9d2a7061ea4c4a34b7c725",
+        "android_client_info": {
+          "package_name": "com.luisburneo.gamezone"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "615169453760-6h74l1lltsqhpupa143ilgdeh9ebek2u.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDwKyWISo_BfwWUJmTmcOWBgdCBgZge9Os"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "615169453760-6h74l1lltsqhpupa143ilgdeh9ebek2u.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

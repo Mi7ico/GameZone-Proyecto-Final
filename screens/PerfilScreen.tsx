@@ -12,25 +12,17 @@ import {
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
-
 import { signOut } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
 
-import {
-    doc,
-    getDoc,
-} from "firebase/firestore";
-
-import {
-    auth,
-    db,
-} from "../firebase/firebaseConfig";
+import { auth, db } from "../firebase/firebaseConfig";
 
 type DatosUsuario = {
-    uid: string;
-    nick: string;
-    edad: number;
-    correo: string;
-    foto: string;
+    uid?: string;
+    nick?: string;
+    edad?: number;
+    correo?: string;
+    foto?: string;
 };
 
 export default function PerfilScreen({ navigation }: any) {
@@ -57,11 +49,6 @@ export default function PerfilScreen({ navigation }: any) {
             "Debes iniciar sesión nuevamente."
         );
 
-        navigation.reset({
-            index: 0,
-            routes: [{ name: "Login" }],
-        });
-
         return;
         }
 
@@ -74,19 +61,18 @@ export default function PerfilScreen({ navigation }: any) {
         const documentoUsuario =
         await getDoc(referenciaUsuario);
 
-        if (!documentoUsuario.exists()) {
-        Alert.alert(
-            "Perfil no encontrado",
-            "No se encontraron los datos del usuario en Firestore."
+        if (documentoUsuario.exists()) {
+        setDatosUsuario(
+            documentoUsuario.data() as DatosUsuario
         );
-
-        return;
+        } else {
+        setDatosUsuario({
+            uid: usuarioActual.uid,
+            correo: usuarioActual.email || "",
+            nick: usuarioActual.displayName || "Usuario",
+            foto: usuarioActual.photoURL || "",
+        });
         }
-
-        const datos =
-        documentoUsuario.data() as DatosUsuario;
-
-        setDatosUsuario(datos);
     } catch (error) {
         console.error(
         "Error al obtener el perfil:",
@@ -125,11 +111,6 @@ export default function PerfilScreen({ navigation }: any) {
         setCerrandoSesion(true);
 
         await signOut(auth);
-
-        navigation.reset({
-        index: 0,
-        routes: [{ name: "Login" }],
-        });
     } catch (error) {
         console.error(
         "Error al cerrar sesión:",
@@ -160,53 +141,38 @@ export default function PerfilScreen({ navigation }: any) {
     );
     }
 
+    const nick = datosUsuario?.nick || "Usuario";
+
+    const correo =
+    datosUsuario?.correo ||
+    auth.currentUser?.email ||
+    "No registrado";
+
     return (
     <SafeAreaView style={styles.contenedor}>
         <ScrollView
         contentContainerStyle={styles.contenido}
         showsVerticalScrollIndicator={false}
         >
-        <View style={styles.encabezado}>
-            <TouchableOpacity
-            style={styles.botonRegresar}
-            onPress={() => navigation.navigate("Inicio")}
-            >
-            <Text style={styles.iconoRegresar}>←</Text>
-            </TouchableOpacity>
-
-            <Text style={styles.tituloPantalla}>
-            Mi perfil
-            </Text>
-
-            <View style={styles.espacioEncabezado} />
-        </View>
+        <Text style={styles.titulo}>Mi perfil</Text>
 
         <View style={styles.perfil}>
             {datosUsuario?.foto ? (
             <Image
-                source={{
-                uri: datosUsuario.foto,
-                }}
+                source={{ uri: datosUsuario.foto }}
                 style={styles.foto}
             />
             ) : (
             <View style={styles.fotoVacia}>
                 <Text style={styles.inicial}>
-                {datosUsuario?.nick
-                    ?.charAt(0)
-                    .toUpperCase() || "U"}
+                {nick.charAt(0).toUpperCase()}
                 </Text>
             </View>
             )}
 
-            <Text style={styles.nombre}>
-            {datosUsuario?.nick || "Usuario"}
-            </Text>
+            <Text style={styles.nombre}>{nick}</Text>
 
-            <Text style={styles.correo}>
-            {datosUsuario?.correo ||
-                auth.currentUser?.email}
-            </Text>
+            <Text style={styles.correo}>{correo}</Text>
 
             <View style={styles.estado}>
             <View style={styles.puntoEstado} />
@@ -217,94 +183,62 @@ export default function PerfilScreen({ navigation }: any) {
             </View>
         </View>
 
-        <View style={styles.tarjetaDatos}>
-            <Text style={styles.tituloSeccion}>
+        <View style={styles.tarjeta}>
+            <Text style={styles.tituloTarjeta}>
             Información personal
             </Text>
 
-            <View style={styles.filaDato}>
+            <View style={styles.fila}>
             <View>
-                <Text style={styles.etiquetaDato}>
-                Nick
-                </Text>
+                <Text style={styles.etiqueta}>Nick</Text>
 
-                <Text style={styles.valorDato}>
-                {datosUsuario?.nick || "No registrado"}
-                </Text>
+                <Text style={styles.valor}>{nick}</Text>
             </View>
 
-            <Text style={styles.iconoDato}>🎮</Text>
+            <Text style={styles.icono}>🎮</Text>
             </View>
 
             <View style={styles.separador} />
 
-            <View style={styles.filaDato}>
+            <View style={styles.fila}>
             <View>
-                <Text style={styles.etiquetaDato}>
-                Edad
-                </Text>
+                <Text style={styles.etiqueta}>Edad</Text>
 
-                <Text style={styles.valorDato}>
+                <Text style={styles.valor}>
                 {datosUsuario?.edad
                     ? `${datosUsuario.edad} años`
                     : "No registrada"}
                 </Text>
             </View>
 
-            <Text style={styles.iconoDato}>🎂</Text>
+            <Text style={styles.icono}>🎂</Text>
             </View>
 
             <View style={styles.separador} />
 
-            <View style={styles.filaDato}>
+            <View style={styles.fila}>
             <View style={styles.contenidoCorreo}>
-                <Text style={styles.etiquetaDato}>
+                <Text style={styles.etiqueta}>
                 Correo electrónico
                 </Text>
 
                 <Text
-                style={styles.valorDato}
+                style={styles.valor}
                 numberOfLines={1}
                 >
-                {datosUsuario?.correo ||
-                    auth.currentUser?.email ||
-                    "No registrado"}
+                {correo}
                 </Text>
             </View>
 
-            <Text style={styles.iconoDato}>✉️</Text>
-            </View>
-        </View>
-
-        <View style={styles.estadisticas}>
-            <View style={styles.datoEstadistica}>
-            <Text style={styles.numeroEstadistica}>
-                6
-            </Text>
-
-            <Text style={styles.textoEstadistica}>
-                Videojuegos
-            </Text>
-            </View>
-
-            <View style={styles.lineaVertical} />
-
-            <View style={styles.datoEstadistica}>
-            <Text style={styles.numeroEstadistica}>
-                {datosUsuario?.edad || "—"}
-            </Text>
-
-            <Text style={styles.textoEstadistica}>
-                Edad
-            </Text>
+            <Text style={styles.icono}>✉️</Text>
             </View>
         </View>
 
         <TouchableOpacity
-            style={styles.botonCatalogo}
+            style={styles.botonPrincipal}
             onPress={() => navigation.navigate("Inicio")}
         >
-            <Text style={styles.textoBotonCatalogo}>
+            <Text style={styles.textoBotonPrincipal}>
             Volver al catálogo
             </Text>
         </TouchableOpacity>
@@ -312,8 +246,7 @@ export default function PerfilScreen({ navigation }: any) {
         <TouchableOpacity
             style={[
             styles.botonCerrarSesion,
-            cerrandoSesion &&
-                styles.botonDeshabilitado,
+            cerrandoSesion && styles.botonDeshabilitado,
             ]}
             onPress={confirmarCerrarSesion}
             disabled={cerrandoSesion}
@@ -339,7 +272,8 @@ const styles = StyleSheet.create({
 
     contenido: {
     paddingHorizontal: 20,
-    paddingBottom: 35,
+    paddingTop: 15,
+    paddingBottom: 40,
     },
 
     pantallaCarga: {
@@ -355,37 +289,12 @@ const styles = StyleSheet.create({
     marginTop: 15,
     },
 
-    encabezado: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingTop: 10,
-    marginBottom: 20,
-    },
-
-    botonRegresar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#1b202b",
-    justifyContent: "center",
-    alignItems: "center",
-    },
-
-    iconoRegresar: {
+    titulo: {
     color: "#ffffff",
     fontSize: 27,
-    marginTop: -2,
-    },
-
-    tituloPantalla: {
-    color: "#ffffff",
-    fontSize: 23,
     fontWeight: "bold",
-    },
-
-    espacioEncabezado: {
-    width: 42,
+    textAlign: "center",
+    marginBottom: 22,
     },
 
     perfil: {
@@ -393,17 +302,17 @@ const styles = StyleSheet.create({
     },
 
     foto: {
-    width: 135,
-    height: 135,
-    borderRadius: 68,
+    width: 130,
+    height: 130,
+    borderRadius: 65,
     borderWidth: 4,
     borderColor: "#3478f6",
     },
 
     fotoVacia: {
-    width: 135,
-    height: 135,
-    borderRadius: 68,
+    width: 130,
+    height: 130,
+    borderRadius: 65,
     borderWidth: 4,
     borderColor: "#3478f6",
     backgroundColor: "#1b202b",
@@ -413,15 +322,15 @@ const styles = StyleSheet.create({
 
     inicial: {
     color: "#ffffff",
-    fontSize: 55,
+    fontSize: 52,
     fontWeight: "bold",
     },
 
     nombre: {
     color: "#ffffff",
-    fontSize: 28,
+    fontSize: 27,
     fontWeight: "bold",
-    marginTop: 15,
+    marginTop: 14,
     },
 
     correo: {
@@ -454,21 +363,21 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     },
 
-    tarjetaDatos: {
+    tarjeta: {
     backgroundColor: "#1b202b",
     borderRadius: 16,
     padding: 18,
     marginTop: 27,
     },
 
-    tituloSeccion: {
+    tituloTarjeta: {
     color: "#ffffff",
     fontSize: 20,
     fontWeight: "bold",
     marginBottom: 18,
     },
 
-    filaDato: {
+    fila: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
@@ -479,19 +388,19 @@ const styles = StyleSheet.create({
     paddingRight: 15,
     },
 
-    etiquetaDato: {
+    etiqueta: {
     color: "#89909e",
     fontSize: 13,
     marginBottom: 5,
     },
 
-    valorDato: {
+    valor: {
     color: "#ffffff",
     fontSize: 16,
     fontWeight: "600",
     },
 
-    iconoDato: {
+    icono: {
     fontSize: 23,
     },
 
@@ -501,37 +410,7 @@ const styles = StyleSheet.create({
     marginVertical: 15,
     },
 
-    estadisticas: {
-    flexDirection: "row",
-    backgroundColor: "#1b202b",
-    borderRadius: 16,
-    marginTop: 17,
-    paddingVertical: 18,
-    },
-
-    datoEstadistica: {
-    flex: 1,
-    alignItems: "center",
-    },
-
-    numeroEstadistica: {
-    color: "#6ca8ff",
-    fontSize: 24,
-    fontWeight: "bold",
-    },
-
-    textoEstadistica: {
-    color: "#c6cad2",
-    fontSize: 13,
-    marginTop: 4,
-    },
-
-    lineaVertical: {
-    width: 1,
-    backgroundColor: "#343b49",
-    },
-
-    botonCatalogo: {
+    botonPrincipal: {
     backgroundColor: "#3478f6",
     borderRadius: 11,
     minHeight: 52,
@@ -540,7 +419,7 @@ const styles = StyleSheet.create({
     marginTop: 22,
     },
 
-    textoBotonCatalogo: {
+    textoBotonPrincipal: {
     color: "#ffffff",
     fontSize: 16,
     fontWeight: "bold",

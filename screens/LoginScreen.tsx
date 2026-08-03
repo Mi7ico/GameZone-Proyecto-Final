@@ -85,7 +85,7 @@ export default function LoginScreen({ navigation }: any) {
 
         navigation.reset({
         index: 0,
-        routes: [{ name: "Inicio" }],
+        routes: [{ name: "Aplicacion" }],
         });
     } catch (error) {
         Alert.alert(

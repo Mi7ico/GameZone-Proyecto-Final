@@ -272,7 +272,7 @@ export default function RegistroScreen({ navigation }: any) {
             onPress: () =>
                 navigation.reset({
                 index: 0,
-                routes: [{ name: "Inicio" }],
+                routes: [{ name: "Aplicacion" }],
                 }),
             },
         ]

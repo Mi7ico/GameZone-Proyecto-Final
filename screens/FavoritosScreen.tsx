@@ -12,6 +12,7 @@ import {
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import {
     collection,
@@ -29,6 +30,8 @@ export default function FavoritosScreen({
     const [favoritos, setFavoritos] = useState<Juego[]>([]);
     const [cargando, setCargando] = useState(true);
     const [mensajeError, setMensajeError] = useState("");
+    const [usandoCache, setUsandoCache] = useState(false);
+    const [reintento, setReintento] = useState(0);
 
     useEffect(() => {
     const usuario = auth.currentUser;
@@ -37,10 +40,34 @@ export default function FavoritosScreen({
         setMensajeError(
         "Debes iniciar sesión para consultar tus favoritos."
         );
-
         setCargando(false);
         return;
     }
+
+    const claveCache =
+        `@gamezone:favoritos:${usuario.uid}`;
+
+    const cargarDatosGuardados = async () => {
+        try {
+        const contenido =
+            await AsyncStorage.getItem(claveCache);
+
+        if (contenido) {
+            const listaGuardada =
+            JSON.parse(contenido) as Juego[];
+
+            setFavoritos(listaGuardada);
+            setUsandoCache(true);
+        }
+        } catch (error) {
+        console.error(
+            "Error al leer favoritos guardados:",
+            error
+        );
+        }
+    };
+
+    cargarDatosGuardados();
 
     const referenciaFavoritos = collection(
         db,
@@ -51,7 +78,7 @@ export default function FavoritosScreen({
 
     const cancelarEscucha = onSnapshot(
         referenciaFavoritos,
-        (resultado) => {
+        async (resultado) => {
         const listaFavoritos: Juego[] =
             resultado.docs.map((documento) => {
             const datos = documento.data();
@@ -59,9 +86,11 @@ export default function FavoritosScreen({
             return {
                 id: documento.id,
                 titulo:
-                datos.titulo || "Videojuego sin título",
+                datos.titulo ||
+                "Videojuego sin título",
                 genero:
-                datos.genero || "Género no disponible",
+                datos.genero ||
+                "Género no disponible",
                 calificacion:
                 Number(datos.calificacion) || 0,
                 descripcion:
@@ -73,24 +102,55 @@ export default function FavoritosScreen({
 
         setFavoritos(listaFavoritos);
         setMensajeError("");
+        setUsandoCache(false);
         setCargando(false);
+
+        try {
+            await AsyncStorage.setItem(
+            claveCache,
+            JSON.stringify(listaFavoritos)
+            );
+        } catch (error) {
+            console.error(
+            "Error al guardar favoritos:",
+            error
+            );
+        }
         },
-        (error) => {
+        async (error) => {
         console.error(
             "Error al escuchar favoritos:",
             error
         );
 
-        setMensajeError(
-            "No fue posible cargar los favoritos."
-        );
+        try {
+            const contenido =
+            await AsyncStorage.getItem(claveCache);
 
-        setCargando(false);
+            if (contenido) {
+            const listaGuardada =
+                JSON.parse(contenido) as Juego[];
+
+            setFavoritos(listaGuardada);
+            setUsandoCache(true);
+            setMensajeError("");
+            } else {
+            setMensajeError(
+                "No fue posible cargar los favoritos."
+            );
+            }
+        } catch {
+            setMensajeError(
+            "No fue posible cargar los favoritos."
+            );
+        } finally {
+            setCargando(false);
+        }
         }
     );
 
     return cancelarEscucha;
-    }, []);
+    }, [reintento]);
 
     const confirmarEliminacion = (juego: Juego) => {
     Alert.alert(
@@ -118,20 +178,19 @@ export default function FavoritosScreen({
         "Sesión requerida",
         "Debes iniciar sesión nuevamente."
         );
-
         return;
     }
 
     try {
-        const referenciaFavorito = doc(
-        db,
-        "usuarios",
-        usuario.uid,
-        "favoritos",
-        juego.id
+        await deleteDoc(
+        doc(
+            db,
+            "usuarios",
+            usuario.uid,
+            "favoritos",
+            juego.id
+        )
         );
-
-        await deleteDoc(referenciaFavorito);
 
         Alert.alert(
         "Favoritos",
@@ -144,8 +203,8 @@ export default function FavoritosScreen({
         );
 
         Alert.alert(
-        "Error",
-        "No se pudo eliminar el videojuego."
+        "Sin conexión",
+        "No se pudo eliminar el favorito. Inténtalo cuando recuperes Internet."
         );
     }
     };
@@ -154,64 +213,62 @@ export default function FavoritosScreen({
     item,
     }: {
     item: Juego;
-    }) => {
-    return (
-        <View style={styles.tarjeta}>
+    }) => (
+    <View style={styles.tarjeta}>
         {item.imagen ? (
-            <Image
+        <Image
             source={{ uri: item.imagen }}
             style={styles.imagen}
-            />
+        />
         ) : (
-            <View style={styles.imagenVacia}>
+        <View style={styles.imagenVacia}>
             <Text style={styles.iconoImagen}>🎮</Text>
-            </View>
+        </View>
         )}
 
         <View style={styles.informacion}>
-            <Text style={styles.tituloJuego}>
+        <Text style={styles.tituloJuego}>
             {item.titulo}
-            </Text>
+        </Text>
 
-            <Text style={styles.genero}>
+        <Text style={styles.genero}>
             {item.genero}
-            </Text>
+        </Text>
 
-            <Text style={styles.calificacion}>
+        <Text style={styles.calificacion}>
             ⭐ {item.calificacion}
-            </Text>
+        </Text>
 
-            <View style={styles.botones}>
+        <View style={styles.botones}>
             <TouchableOpacity
-                style={styles.botonDetalle}
-                onPress={() =>
+            style={styles.botonDetalle}
+            onPress={() =>
                 navigation.navigate("Detalle", {
-                    juego: item,
+                juego: item,
                 })
-                }
+            }
             >
-                <Text style={styles.textoBotonDetalle}>
+            <Text style={styles.textoBotonDetalle}>
                 Ver detalle
-                </Text>
+            </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-                style={styles.botonEliminar}
-                onPress={() =>
+            style={styles.botonEliminar}
+            onPress={() =>
                 confirmarEliminacion(item)
-                }
+            }
             >
-                <Text style={styles.textoEliminar}>
+            <Text style={styles.textoEliminar}>
                 Eliminar
-                </Text>
+            </Text>
             </TouchableOpacity>
-            </View>
         </View>
         </View>
+    </View>
     );
-    };
 
-    if (cargando) {
+    if (cargando && favoritos.length === 0) {
     return (
         <SafeAreaView style={styles.estadoContenedor}>
         <ActivityIndicator
@@ -242,11 +299,11 @@ export default function FavoritosScreen({
         <TouchableOpacity
             style={styles.botonVolver}
             onPress={() =>
-            navigation.navigate("Inicio")
+            setReintento((valor) => valor + 1)
             }
         >
             <Text style={styles.textoBotonVolver}>
-            Volver al catálogo
+            Reintentar
             </Text>
         </TouchableOpacity>
         </SafeAreaView>
@@ -263,7 +320,7 @@ export default function FavoritosScreen({
         </Text>
 
         <Text style={styles.textoEstado}>
-            Abre un videojuego del catálogo y presiona
+            Abre un videojuego y presiona
             “Agregar a favoritos”.
         </Text>
 
@@ -283,6 +340,14 @@ export default function FavoritosScreen({
 
     return (
     <SafeAreaView style={styles.contenedor}>
+        {usandoCache && (
+        <View style={styles.avisoOffline}>
+            <Text style={styles.textoOffline}>
+            📵 Modo sin conexión: mostrando datos guardados
+            </Text>
+        </View>
+        )}
+
         <View style={styles.encabezado}>
         <Text style={styles.titulo}>
             Mis favoritos
@@ -308,6 +373,19 @@ const styles = StyleSheet.create({
     contenedor: {
     flex: 1,
     backgroundColor: "#10131a",
+    },
+
+    avisoOffline: {
+    backgroundColor: "#7a5414",
+    paddingVertical: 10,
+    paddingHorizontal: 15,
+    },
+
+     textoOffline: {
+    color: "#ffffff",
+    fontSize: 13,
+    textAlign: "center",
+    fontWeight: "600",
     },
 
     encabezado: {
